@@ -27,6 +27,36 @@ struct DnsHeader {
     authority_record_count: u16,
     additional_record_count: u16,
 }
+#[derive(Debug)]
+struct DnsQuestion {
+    labels: Vec<String>,
+    question_type: u16,
+    question_class: u16,
+}
+
+impl DnsQuestion {
+    fn to_bytes(&self) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        // convert the labels
+        let mut bytes = Vec::<u8>::new();
+
+        for label in &self.labels {
+            let len = u8::try_from(label.len())?;
+            bytes.push(len);
+            bytes.extend(label.as_bytes())
+        }
+        bytes.push(0);
+
+        let [type_hi, type_lo] = self.question_type.to_be_bytes();
+        let [class_hi, class_lo] = self.question_class.to_be_bytes();
+
+        bytes.push(type_hi);
+        bytes.push(type_lo);
+        bytes.push(class_hi);
+        bytes.push(class_lo);
+
+        return Ok(bytes);
+    }
+}
 
 impl DnsHeader {
     fn from_bytes(b: &[u8]) -> Result<Self, ParseError> {
@@ -112,6 +142,14 @@ fn main() {
             Ok((size, source)) => {
                 println!("Received {} bytes from {}", size, source);
 
+                let mut response = Vec::new();
+
+                let question = DnsQuestion {
+                    labels: vec!["codecrafters".to_string(), "io".to_string()],
+                    question_type: 1,
+                    question_class: 1,
+                };
+
                 let header = DnsHeader {
                     id: 1234,
                     header_type: HeaderType::Response,
@@ -121,13 +159,15 @@ fn main() {
                     recursion_desired: false,
                     recursion_available: false,
                     response_code: 0,
-                    question_count: 0,
+                    question_count: 1,
                     answer_record_count: 0,
                     authority_record_count: 0,
                     additional_record_count: 0,
                 };
 
-                let response = header.to_bytes();
+                response.extend(header.to_bytes());
+                response.extend(question.to_bytes().unwrap());
+
                 udp_socket
                     .send_to(&response, source)
                     .expect("Failed to send response");
