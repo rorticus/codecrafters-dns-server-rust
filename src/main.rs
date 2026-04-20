@@ -187,8 +187,8 @@ fn main() {
                     answer_class: 1,
                     ttl: 60,
                     length: 4,
-                    data: vec![0x08, 0x08, 0x08, 0x08]
-                }
+                    data: vec![0x08, 0x08, 0x08, 0x08],
+                };
 
                 let header = DnsHeader {
                     id: 1234,
