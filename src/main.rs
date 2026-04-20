@@ -34,6 +34,37 @@ struct DnsQuestion {
     question_class: u16,
 }
 
+#[derive(Debug)]
+struct DnsAnswer {
+    labels: Vec<String>,
+    answer_type: u16,
+    answer_class: u16,
+    ttl: u32,
+    length: u16,
+    data: Vec<u8>,
+}
+
+impl DnsAnswer {
+    fn to_bytes(&self) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+        // convert the labels
+        let mut bytes = Vec::<u8>::new();
+
+        for label in &self.labels {
+            let len = u8::try_from(label.len())?;
+            bytes.push(len);
+            bytes.extend(label.as_bytes())
+        }
+        bytes.push(0);
+
+        bytes.extend(self.answer_type.to_be_bytes());
+        bytes.extend(self.answer_class.to_be_bytes());
+        bytes.extend(self.ttl.to_be_bytes());
+        bytes.extend(self.length.to_be_bytes());
+
+        return Ok(bytes);
+    }
+}
+
 impl DnsQuestion {
     fn to_bytes(&self) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
         // convert the labels
@@ -150,6 +181,15 @@ fn main() {
                     question_class: 1,
                 };
 
+                let answer = DnsAnswer {
+                    labels: vec!["codecrafters".to_string(), "io".to_string()],
+                    answer_type: 1,
+                    answer_class: 1,
+                    ttl: 60,
+                    length: 4,
+                    data: vec![0x08, 0x08, 0x08, 0x08]
+                }
+
                 let header = DnsHeader {
                     id: 1234,
                     header_type: HeaderType::Response,
@@ -167,6 +207,7 @@ fn main() {
 
                 response.extend(header.to_bytes());
                 response.extend(question.to_bytes().unwrap());
+                response.extend(answer.to_bytes().unwrap());
 
                 udp_socket
                     .send_to(&response, source)
