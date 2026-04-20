@@ -60,6 +60,7 @@ impl DnsAnswer {
         bytes.extend(self.answer_class.to_be_bytes());
         bytes.extend(self.ttl.to_be_bytes());
         bytes.extend(self.length.to_be_bytes());
+        bytes.extend(self.data);
 
         return Ok(bytes);
     }
