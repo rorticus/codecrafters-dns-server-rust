@@ -1,6 +1,8 @@
 #[allow(unused_imports)]
 use std::net::UdpSocket;
 
+use crate::dns::DnsAnswer;
+
 mod dns;
 
 fn main() {
@@ -23,6 +25,15 @@ fn main() {
                     }
                 };
 
+                let answer = DnsAnswer {
+                    labels: vec!["codecrafters".to_string(), "io".to_string()],
+                    answer_class: 0,
+                    answer_type: 0,
+                    ttl: 1234,
+                    length: 4,
+                    data: vec![0x08, 0x08, 0x08, 0x08],
+                };
+
                 let message = dns::DnsMessage {
                     id: incoming_message.id,
                     header_type: dns::HeaderType::Response,
@@ -35,7 +46,7 @@ fn main() {
                     authority_record_count: 0,
                     additional_record_count: 0,
                     questions: incoming_message.questions,
-                    answers: incoming_message.answers,
+                    answers: vec![answer],
                 };
 
                 udp_socket
