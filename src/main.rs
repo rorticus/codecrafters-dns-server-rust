@@ -28,7 +28,7 @@ fn main() {
                 let answer = DnsAnswer {
                     labels: vec!["codecrafters".to_string(), "io".to_string()],
                     answer_class: 0,
-                    answer_type: 0,
+                    answer_type: 1,
                     ttl: 1234,
                     length: 4,
                     data: vec![0x08, 0x08, 0x08, 0x08],
