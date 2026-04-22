@@ -35,7 +35,7 @@ fn main() {
                     authority_record_count: 0,
                     additional_record_count: 0,
                     questions: incoming_message.questions,
-                    answers: vec![],
+                    answers: incoming_message.answers,
                 };
 
                 udp_socket
