@@ -34,7 +34,7 @@ fn main() {
                     response_code: if incoming_message.op_code == 0 { 0 } else { 4 },
                     authority_record_count: 0,
                     additional_record_count: 0,
-                    questions: vec![],
+                    questions: incoming_message.questions,
                     answers: vec![],
                 };
 
