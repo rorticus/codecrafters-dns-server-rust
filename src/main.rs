@@ -1,7 +1,7 @@
 #[allow(unused_imports)]
 use std::net::UdpSocket;
 
-use crate::dns::DnsAnswer;
+use crate::dns::{DnsAnswer, DnsQuestion};
 
 mod dns;
 
@@ -26,10 +26,10 @@ fn main() {
                 };
 
                 let answer = DnsAnswer {
-                    labels: vec!["codecrafters".to_string(), "io".to_string()],
-                    answer_class: 0,
+                    labels: incoming_message.questions[0].labels.clone(),
                     answer_type: 1,
-                    ttl: 1234,
+                    answer_class: 1,
+                    ttl: 60,
                     length: 4,
                     data: vec![0x08, 0x08, 0x08, 0x08],
                 };
@@ -45,7 +45,11 @@ fn main() {
                     response_code: if incoming_message.op_code == 0 { 0 } else { 4 },
                     authority_record_count: 0,
                     additional_record_count: 0,
-                    questions: incoming_message.questions,
+                    questions: vec![DnsQuestion {
+                        labels: incoming_message.questions[0].labels.clone(),
+                        question_class: 1,
+                        question_type: 1,
+                    }],
                     answers: vec![answer],
                 };
 
