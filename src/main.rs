@@ -56,7 +56,10 @@ fn main() {
                     for i in 0..incoming_message.questions.len() {
                         let new_message =
                             resolve(r.clone(), &incoming_message.questions[i]).unwrap();
-                        answers[i] = new_message.answers[0].clone();
+
+                        if new_message.answers.len() > 0 {
+                            answers[i] = new_message.answers[0].clone();
+                        }
                     }
                 }
 
