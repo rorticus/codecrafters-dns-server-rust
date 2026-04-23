@@ -16,6 +16,7 @@ fn main() {
         match udp_socket.recv_from(&mut buf) {
             Ok((size, source)) => {
                 println!("Received {} bytes from {}", size, source);
+                println!("bytes {:?}", buf);
 
                 let incoming_message = match dns::DnsMessage::from_bytes(&buf) {
                     Ok(msg) => msg,
