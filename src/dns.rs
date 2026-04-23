@@ -19,14 +19,14 @@ impl std::fmt::Display for ParseError {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct DnsQuestion {
     pub labels: Vec<String>,
     pub question_type: u16,
     pub question_class: u16,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct DnsAnswer {
     pub labels: Vec<String>,
     pub answer_type: u16,
