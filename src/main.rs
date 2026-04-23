@@ -25,15 +25,6 @@ fn main() {
                     }
                 };
 
-                let answer = DnsAnswer {
-                    labels: incoming_message.questions[0].labels.clone(),
-                    answer_type: 1,
-                    answer_class: 1,
-                    ttl: 60,
-                    length: 4,
-                    data: vec![0x08, 0x08, 0x08, 0x08],
-                };
-
                 let message = dns::DnsMessage {
                     id: incoming_message.id,
                     header_type: dns::HeaderType::Response,
@@ -45,12 +36,27 @@ fn main() {
                     response_code: if incoming_message.op_code == 0 { 0 } else { 4 },
                     authority_record_count: 0,
                     additional_record_count: 0,
-                    questions: vec![DnsQuestion {
-                        labels: incoming_message.questions[0].labels.clone(),
-                        question_class: 1,
-                        question_type: 1,
-                    }],
-                    answers: vec![answer],
+                    questions: incoming_message
+                        .questions
+                        .iter()
+                        .map(|question| DnsQuestion {
+                            labels: question.labels.clone(),
+                            question_class: 1,
+                            question_type: 1,
+                        })
+                        .collect(),
+                    answers: incoming_message
+                        .questions
+                        .iter()
+                        .map(|question| DnsAnswer {
+                            labels: question.labels.clone(),
+                            answer_type: 1,
+                            answer_class: 1,
+                            ttl: 60,
+                            length: 4,
+                            data: vec![0x08, 0x08, 0x08, 0x08],
+                        })
+                        .collect(),
                 };
 
                 udp_socket

@@ -161,12 +161,7 @@ impl DnsAnswer {
         // convert the labels
         let mut bytes = Vec::<u8>::new();
 
-        for label in &self.labels {
-            let len = u8::try_from(label.len())?;
-            bytes.push(len);
-            bytes.extend(label.as_bytes())
-        }
-        bytes.push(0);
+        bytes.extend(labels_to_bytes(&self.labels)?);
 
         bytes.extend(self.answer_type.to_be_bytes());
         bytes.extend(self.answer_class.to_be_bytes());
@@ -178,26 +173,7 @@ impl DnsAnswer {
     }
 
     fn from_bytes(bytes: &[u8], pos: &mut usize) -> Result<Self, Box<dyn std::error::Error>> {
-        let mut labels = Vec::new();
-
-        // parse the labels
-        while bytes[*pos] != 0 {
-            let label_len = bytes[*pos];
-            let mut label = String::new();
-
-            // consume the length
-            *pos += 1;
-
-            for _i in 0..label_len {
-                label.push(bytes[*pos] as char);
-                *pos += 1;
-            }
-
-            labels.push(label);
-        }
-
-        // consume the 0 byte
-        *pos += 1;
+        let labels = labels_from_bytes(bytes, pos)?;
 
         let answer_type = u16::from_be_bytes([bytes[*pos], bytes[*pos + 1]]);
         *pos += 2;
@@ -238,12 +214,7 @@ impl DnsQuestion {
         // convert the labels
         let mut bytes = Vec::<u8>::new();
 
-        for label in &self.labels {
-            let len = u8::try_from(label.len())?;
-            bytes.push(len);
-            bytes.extend(label.as_bytes())
-        }
-        bytes.push(0);
+        bytes.extend(labels_to_bytes(&self.labels)?);
 
         let [type_hi, type_lo] = self.question_type.to_be_bytes();
         let [class_hi, class_lo] = self.question_class.to_be_bytes();
@@ -257,26 +228,7 @@ impl DnsQuestion {
     }
 
     fn from_bytes(bytes: &[u8], pos: &mut usize) -> Result<Self, Box<dyn std::error::Error>> {
-        let mut labels = Vec::new();
-
-        // parse the labels
-        while bytes[*pos] != 0 {
-            let label_len = bytes[*pos];
-            let mut label = String::new();
-
-            // consume the length
-            *pos += 1;
-
-            for _i in 0..label_len {
-                label.push(bytes[*pos] as char);
-                *pos += 1;
-            }
-
-            labels.push(label);
-        }
-
-        // consume the 0 byte
-        *pos += 1;
+        let labels = labels_from_bytes(bytes, pos)?;
 
         let question_type = u16::from_be_bytes([bytes[*pos], bytes[*pos + 1]]);
         *pos += 2;
@@ -290,6 +242,56 @@ impl DnsQuestion {
             question_class,
         });
     }
+}
+
+fn labels_from_bytes(
+    bytes: &[u8],
+    pos: &mut usize,
+) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let mut labels = Vec::new();
+
+    // parse the labels
+    while bytes[*pos] != 0 {
+        let first_byte = bytes[*pos];
+
+        if first_byte & 0b11000000 > 0 {
+            // it's a pointer
+            let mut pointer_pos = (first_byte & 0b00111111) as usize;
+            labels.extend(labels_from_bytes(bytes, &mut pointer_pos)?);
+            break;
+        } else {
+            // it's a sequence of labels
+            let mut label = String::new();
+
+            // consume the length
+            *pos += 1;
+
+            for _i in 0..first_byte {
+                label.push(bytes[*pos] as char);
+                *pos += 1;
+            }
+
+            labels.push(label);
+        }
+    }
+
+    // consume the 0 byte or pointer
+    *pos += 1;
+
+    return Ok(labels);
+}
+
+fn labels_to_bytes(labels: &Vec<String>) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let mut bytes = Vec::<u8>::new();
+
+    for label in labels {
+        let len = u8::try_from(label.len())?;
+        bytes.push(len);
+        bytes.extend(label.as_bytes())
+    }
+    bytes.push(0);
+
+    return Ok(bytes);
 }
 
 #[cfg(test)]
@@ -384,5 +386,40 @@ mod tests {
         for i in 0..result.answers.len() {
             assert_eq!(result.answers[i], message.answers[i]);
         }
+    }
+
+    #[test]
+    fn test_headers_seq() {
+        let bytes = [1, b'F', 3, b'I', b'S', b'I', 4, b'A', b'R', b'P', b'A', 0];
+
+        let mut pos: usize = 0;
+        let labels = labels_from_bytes(&bytes, &mut pos).unwrap();
+
+        assert_eq!(labels, vec!["F", "ISI", "ARPA"]);
+    }
+
+    #[test]
+    fn test_headers_seq_pointer() {
+        let bytes = [
+            1, b'F', 3, b'I', b'S', b'I', 4, b'A', b'R', b'P', b'A', 0, 3, b'F', b'O', b'O',
+            0b11000000,
+        ];
+
+        let mut pos: usize = 12;
+        let labels = labels_from_bytes(&bytes, &mut pos).unwrap();
+
+        assert_eq!(labels, vec!["FOO", "F", "ISI", "ARPA"]);
+    }
+
+    #[test]
+    fn test_headers_pointer() {
+        let bytes = [
+            1, b'F', 3, b'I', b'S', b'I', 4, b'A', b'R', b'P', b'A', 0, 0b11000000,
+        ];
+
+        let mut pos: usize = 12;
+        let labels = labels_from_bytes(&bytes, &mut pos).unwrap();
+
+        assert_eq!(labels, vec!["F", "ISI", "ARPA"]);
     }
 }
