@@ -4,6 +4,7 @@ use std::net::UdpSocket;
 
 use crate::dns::{DnsAnswer, DnsMessage, DnsQuestion};
 use clap::Parser;
+use rand::random;
 
 mod dns;
 
@@ -104,8 +105,8 @@ fn main() {
         let addr: SocketAddr = host.parse()?;
 
         let message = DnsMessage {
-            id: 0,
-            op_code: 1,
+            id: random(),
+            op_code: 0,
             truncation: false,
             recursion_desired: false,
             recursion_available: false,
